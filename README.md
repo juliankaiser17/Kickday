@@ -86,5 +86,5 @@ To test the full app locally, you need to run both the frontend and backend serv
 For production deployment, ensure you configure the following environment variables:
 - `NODE_ENV`: Set to `production`
 - `JWT_SECRET`: A secure random cryptographic string for signing tokens.
-- `FRONTEND_URL`: Set to your custom domain (`https://kickday.com`).
+- `FRONTEND_URL`: Set to your custom domain (`https://kickday.in`).
 - `PORT`: Port for the API server (defaults to `3001`).

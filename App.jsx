@@ -3486,7 +3486,7 @@ function SafetyView({ onBack }) {
           <div style={h2}>8. Changes</div>
           <p style={prose}>We may update these Terms at any time. Continued use of Kickday after changes constitutes acceptance of the new Terms.</p>
           <div style={h2}>9. Contact</div>
-          <p style={prose}>For legal matters or safety escalations, contact: <strong>safety@kickday.com</strong></p>
+          <p style={prose}>For legal matters or safety escalations, contact: <strong>safety@kickday.in</strong></p>
         </div>
       )}
 
@@ -3505,13 +3505,13 @@ function SafetyView({ onBack }) {
           <div style={h2}>Data retention</div>
           <p style={prose}>You may delete your account at any time. Upon deletion, your personal data is removed within 30 days. Moderation records (reports, bans, audit logs) may be retained longer for safety purposes.</p>
           <div style={h2}>Children under 13</div>
-          <p style={prose}>Kickday is not intended for users under 13. If we become aware that a child under 13 has created an account, we will delete it promptly. If you believe a child under 13 is using Kickday, contact <strong>safety@kickday.com</strong>.</p>
+          <p style={prose}>Kickday is not intended for users under 13. If we become aware that a child under 13 has created an account, we will delete it promptly. If you believe a child under 13 is using Kickday, contact <strong>safety@kickday.in</strong>.</p>
           <div style={h2}>Data security</div>
           <p style={prose}>We use industry-standard security practices. However, no system is 100% secure. Do not share sensitive personal information on any online platform.</p>
           <div style={h2}>Your rights</div>
-          <p style={prose}>You have the right to: access your data, correct inaccurate data, delete your account and data, and withdraw consent at any time. Contact <strong>privacy@kickday.com</strong> for requests.</p>
+          <p style={prose}>You have the right to: access your data, correct inaccurate data, delete your account and data, and withdraw consent at any time. Contact <strong>privacy@kickday.in</strong> for requests.</p>
           <div style={h2}>Contact</div>
-          <p style={prose}>Privacy questions: <strong>privacy@kickday.com</strong><br/>Safety reports: <strong>safety@kickday.com</strong></p>
+          <p style={prose}>Privacy questions: <strong>privacy@kickday.in</strong><br/>Safety reports: <strong>safety@kickday.in</strong></p>
         </div>
       )}
     </div>
@@ -4485,7 +4485,7 @@ function EnterWithCodeModal({ open, onClose, onJoin, rooms, me }) {
     if (!trimmed) return;
     setStatus("checking");
     // Extract room ID or invite code from the string
-    // Supports: full URL https://kickday.com/invite?room=XXXX, or raw room ID, or room name
+    // Supports: full URL https://kickday.in/invite?room=XXXX, or raw room ID, or room name
     let roomId = trimmed;
     try {
       const url = new URL(trimmed);
@@ -4522,7 +4522,7 @@ function EnterWithCodeModal({ open, onClose, onJoin, rooms, me }) {
         value={code}
         onChange={e => { setCode(e.target.value); setStatus(null); setFoundRoom(null); }}
         onKeyDown={e => e.key === "Enter" && handleValidate()}
-        placeholder="https://kickday.com/invite?room=... or room ID"
+        placeholder="https://kickday.in/invite?room=... or room ID"
         style={{ width: "100%", padding: "10px 12px", border: `1.5px solid ${status === "invalid" ? SHARED.red : status === "found" ? SHARED.green : T.border}`, borderRadius: 9, background: T.surfaceAlt, color: T.text, fontSize: 13, fontFamily: "inherit", marginBottom: 12, boxSizing: "border-box" }}
         autoFocus
       />
@@ -4638,7 +4638,7 @@ function InviteView({ me, profile, onInviteCopied }) {
   const { T } = useTheme();
   const [copied, setCopied] = useState(false);
   const inviteCode = me?.inviteCode || profile?.inviteCode || ("KD-" + Math.random().toString(36).slice(2,8).toUpperCase());
-  const inviteLink = `https://kickday.com/invite?code=${inviteCode}`;
+  const inviteLink = `https://kickday.in/invite?code=${inviteCode}`;
 
   function copyLink() {
     navigator.clipboard.writeText(inviteLink).catch(() => {
@@ -11804,8 +11804,8 @@ function ShareStreakModal({ open, onClose, me, joinedRoom, cardType }) {
   const isFailure = type === "kicked";
   const { headline } = generateShareText({ type, streak: me?.streak, displayName: me?.name, userId: me?.userId, daysSurvived: me?.streak, roomName: joinedRoom?.name });
   const shareText = isFailure
-    ? `${headline} on Kickday. It ended me. But I'm coming back. → kickday.com`
-    : `${headline} on Kickday. Showing up every day. No excuses. → kickday.com`;
+    ? `${headline} on Kickday. It ended me. But I'm coming back. → kickday.in`
+    : `${headline} on Kickday. Showing up every day. No excuses. → kickday.in`;
 
   function copy() {
     navigator.clipboard.writeText(shareText).catch(() => {});
@@ -11962,7 +11962,7 @@ function VictoryReelModal({ open, onClose, proofHistory, me, room }) {
     ctx.fillText(`@${me?.userId || "user"}`, 60, 1820);
     ctx.fillStyle = "#6b7280";
     ctx.font = "24px 'Arial', sans-serif";
-    ctx.fillText("kickday.com", 60, 1870);
+    ctx.fillText("kickday.in", 60, 1870);
 
     setFlexCard(canvas.toDataURL("image/png"));
     setGenerating(false);
@@ -12010,7 +12010,7 @@ function VictoryReelModal({ open, onClose, proofHistory, me, room }) {
             <a href={flexCard} download={`kickday_sprint_${me?.userId}.png`} style={{ flex:1 }}>
               <Btn variant="primary" style={{ width:"100%" }}>⬇️ Download</Btn>
             </a>
-            <Btn variant="ghost" style={{ flex:1 }} onClick={() => { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I survived my ${sprintProofs.length}-day sprint on Kickday! Outlasted ${outlasted} others. #Kickday kickday.com`)}`, "_blank"); }}>𝕏 Share</Btn>
+            <Btn variant="ghost" style={{ flex:1 }} onClick={() => { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I survived my ${sprintProofs.length}-day sprint on Kickday! Outlasted ${outlasted} others. #Kickday kickday.in`)}`, "_blank"); }}>𝕏 Share</Btn>
           </div>
         </div>
       )}
@@ -12350,6 +12350,16 @@ function ShareCard({ type, streak, displayName, userId, daysSurvived, roomName, 
   const bg = isFailure ? "#0a0a0f" : "#0a0a0f";
   const accent = isFailure ? "#ef4444" : "#F5C800";
 
+  const emojiMap = {
+    flame: <KDFlame size={44} animate={true} />,
+    bolt: <KDBolt size={44} animate={true} color="#EAB308" />,
+    crown: <KDCrown size={44} animate={true} />,
+    trophy: <KDTrophy size={44} gold animate={true} />,
+    skull: <span style={{ fontSize: 44 }}>💀</span>,
+    swords: <span style={{ fontSize: 44 }}>⚔️</span>,
+  };
+  const iconElement = emojiMap[emoji] || <span style={{ fontSize: 44 }}>🔥</span>;
+
   return (
     <div style={{
       background: bg, borderRadius: 16, padding: "32px 28px", width: "100%",
@@ -12374,7 +12384,7 @@ function ShareCard({ type, streak, displayName, userId, daysSurvived, roomName, 
       {/* Glow */}
       <div style={{ position:"absolute", top:-60, right:-60, width:180, height:180, borderRadius:"50%", background:`${accent}18`, pointerEvents:"none" }} />
       <div style={{ position:"relative", zIndex:1 }}>
-        <div style={{ fontSize:44, marginBottom:12 }}>{emoji}</div>
+        <div style={{ fontSize:44, marginBottom:12, display:"inline-flex", alignItems:"center" }}>{iconElement}</div>
         <div style={{ fontSize: "clamp(28px,5vw,42px)", fontWeight:900, color:"#ffffff", letterSpacing:-1.5, lineHeight:1.05, marginBottom:10, textTransform:"uppercase" }}>
           {headline}
         </div>
@@ -12383,7 +12393,7 @@ function ShareCard({ type, streak, displayName, userId, daysSurvived, roomName, 
           <Avatar name={displayName} photo={userPhoto} size={36} color={SHARED.yellow} username={userId} />
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:"#ffffff" }}>{displayName}</div>
-            <div style={{ fontSize:11, color:"#6b7280" }}>@{userId} · kickday.com</div>
+            <div style={{ fontSize:11, color:"#6b7280" }}>@{userId} · kickday.in</div>
           </div>
           <div style={{ marginLeft:"auto", fontSize:11, fontWeight:700, color:accent, background:`${accent}15`, border:`1px solid ${accent}40`, borderRadius:100, padding:"3px 10px" }}>
             KICKDAY
