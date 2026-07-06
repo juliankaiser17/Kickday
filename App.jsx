@@ -3408,7 +3408,7 @@ function SafetyView({ onBack }) {
   ];
 
   return (
-    <div style={{ padding: "28px 32px", maxWidth: 720, margin: "0 auto" }}>
+    <div style={{ padding: "28px 32px", maxWidth: 720, margin: "0 auto", flex: 1, minHeight: 0, overflowY: "auto", width: "100%", boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
         <button onClick={onBack} style={{ background: "none", border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 12px", fontSize: 12, color: T.textMuted, cursor: "pointer", fontFamily: "inherit" }}>← Back</button>
         <h1 style={{ fontSize: 22, fontWeight: 800, color: T.text, margin: 0 }}>Safety & Policies</h1>
