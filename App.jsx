@@ -1727,10 +1727,6 @@ function KDRankIcon({ rank = "newcomer", size = 24, animate = false }) {
 
 // ── KD Streak Icon — maps streak milestone → flame/bolt/diamond/crown ─────────
 function KDStreakIcon({ days = 0, size = 24, animate = false }) {
-  if (days >= 60) return <KDCrown size={size} animate={animate} />;
-  if (days >= 30) return <KDTrophy size={size} gold animate={animate} />;
-  if (days >= 14) return <KDDiamond size={size} animate={animate} />;
-  if (days >= 7)  return <KDBolt size={size} animate={animate} color="#EAB308" />;
   return <KDFlame size={size} animate={animate} />;
 }
 
@@ -2262,7 +2258,10 @@ function StreakCard({ streak = 0, submittedToday = false, joinedRoom = null, sty
           fontSize: 26,
           animation: isActive ? "flamePulse 2s ease-in-out infinite" : "none",
         }}>
-          {isEmpty ? <KDMascot state="disappointed" size={20} animate={false}/> : isWarning ? <KDShield size={20} color="#F59E0B" inner="!"/> : <KDFlame size={20}/>}
+          {isEmpty 
+            ? <KDFlame size={28} animate={false} color1="#9ca3af" color2="#d1d5db" color3="#6b7280" /> 
+            : <KDFlame size={28} animate={isActive || isWarning} />
+          }
         </div>
       </div>
 
@@ -2276,8 +2275,8 @@ function StreakCard({ streak = 0, submittedToday = false, joinedRoom = null, sty
             value={streak}
             style={{ fontWeight: 800, fontSize: 32, color: accentColor, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}
           />
-          <span style={{ fontWeight: 700, fontSize: 16, color: accentColor, lineHeight: 1 }}>
-            {streak === 1 ? "Day Streak" : "Day Streak"}
+          <span style={{ fontWeight: 700, fontSize: 16, color: accentColor, textTransform: "lowercase", lineHeight: 1 }}>
+            {streak === 1 ? "day streak" : "day streak(s)"}
           </span>
         </div>
         <div style={{ fontSize: 12, color: T.textMuted, lineHeight: 1.4 }}>
@@ -7820,171 +7819,126 @@ var MCQ_POOL = [
     o: ["5 out of 5","At least 2 out of 5","Any score is accepted","At least 4 out of 5"],
     c: 1 },
 ];
-function pickMCQ(seed) {
-  var i1 = seed % MCQ_POOL.length;
-  var i2 = (seed + 3) % MCQ_POOL.length;
-  if (i2 === i1) i2 = (i2 + 1) % MCQ_POOL.length;
-  return [MCQ_POOL[i1], MCQ_POOL[i2]];
-}
+function EliteOnboardingFlow({ room, onClose, onComplete }) {
+  const { T } = useTheme();
+  const askAge = room?.ageGroup && room.ageGroup !== "all";
+  const askRoles = room?.roleSlots && room.roleSlots.length > 1;
 
-// ── QuizWidget — reusable MCQ component ──────────────────────────────────────
-function QuizWidget({ roomName, onPass, onClose, dark }) {
-  var T = useTheme().T;
-  var _s = useState(function() { return pickMCQ(Date.now()); });
-  var questions = _s[0]; var setQuestions = _s[1];
-  var _c = useState(0);  var current = _c[0];  var setCurrent = _c[1];
-  var _sel = useState(null); var selected = _sel[0]; var setSelected = _sel[1];
-  var _m = useState(0);  var marks = _m[0];    var setMarks = _m[1];
-  var _a = useState([]); var answered = _a[0]; var setAnswered = _a[1];
-  var _p = useState("quiz"); var phase = _p[0]; var setPhase = _p[1];
-  var _r = useState(false); var retrying = _r[0]; var setRetrying = _r[1];
-  var _cd = useState(0); var countdown = _cd[0]; var setCountdown = _cd[1];
+  const steps = [];
+  if (askAge) steps.push("age");
+  if (askRoles) steps.push("role");
+  steps.push("confirm");
 
-  useEffect(function() {
-    if (!retrying) return;
-    if (countdown > 0) {
-      var t = setTimeout(function() { setCountdown(function(x) { return x - 1; }); }, 1000);
-      return function() { clearTimeout(t); };
-    }
-    setQuestions(pickMCQ(Date.now()));
-    setCurrent(0); setSelected(null); setMarks(0); setAnswered([]);
-    setPhase("quiz"); setRetrying(false);
-  }, [countdown, retrying]);
+  const [currentStepIdx, setCurrentStepIdx] = useState(0);
+  const [selectedAge, setSelectedAge] = useState("");
+  const [selectedRole, setSelectedRole] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
-  function handleOption(idx) {
-    if (selected !== null) return;
-    setSelected(idx);
-  }
+  const currentStep = steps[currentStepIdx];
 
-  function handleNext() {
-    if (selected === null) return;
-    var q = questions[current];
-    var correct = q.c === selected;
-    var gained = correct ? 2.5 : 0;
-    var nm = marks + gained;
-    var na = answered.concat([correct]);
-    if (current < questions.length - 1) {
-      setMarks(nm); setAnswered(na);
-      setCurrent(current + 1); setSelected(null);
+  function handleAgeSelect(ageId) {
+    setErrorMsg("");
+    setSelectedAge(ageId);
+    if (ageId === room.ageGroup) {
+      setCurrentStepIdx(prev => prev + 1);
     } else {
-      setMarks(nm); setAnswered(na);
-      setPhase("result");
-      if (nm >= 2) { setTimeout(function() { onPass(nm); }, 1600); }
+      setErrorMsg(`This room is restricted to the "${room.ageGroup}" age group. You selected "${ageId}".`);
     }
   }
 
-  var bg = dark ? "#111118" : T.surface;
-  var borderCol = dark ? "rgba(255,255,255,0.1)" : T.border;
-  var textCol = dark ? "#f4f4f8" : T.text;
-  var mutedCol = dark ? "#6b7280" : T.textMuted;
-  var passed = marks >= 2;
-  var q = questions[current];
+  function handleRoleSelect(roleId) {
+    setSelectedRole(roleId);
+    setCurrentStepIdx(prev => prev + 1);
+  }
 
-  if (phase === "result") {
+  function handleFinish() {
+    onComplete(5, "accepted", room, { roleId: selectedRole });
+  }
+
+  const containerStyle = { padding: "10px 0" };
+  const titleStyle = { fontWeight: 700, fontSize: 16, color: T.text, marginBottom: 8 };
+  const subStyle = { fontSize: 13, color: T.textMuted, lineHeight: 1.5, marginBottom: 18 };
+  const buttonStyle = {
+    width: "100%", padding: "12px 14px", borderRadius: 9, 
+    border: `1.5px solid ${T.border}`, background: T.surfaceAlt, 
+    color: T.text, fontFamily: "inherit", cursor: "pointer", 
+    textAlign: "left", fontSize: 13, fontWeight: 500, 
+    marginBottom: 8, transition: "all 0.15s", display: "flex", 
+    alignItems: "center", gap: 10
+  };
+
+  if (currentStep === "age") {
     return (
-      <div style={{ textAlign: "center", padding: "8px 0 16px" }}>
-        <div style={{ fontSize: 52, marginBottom: 10 }}><span style={{display:"inline-flex"}}>{passed ? <KDMascot state="celebrating" size={52}/> : <KDMascot state="disappointed" size={52}/>}</span></div>
-        <div style={{ fontWeight: 700, fontSize: 18, color: textCol, marginBottom: 6 }}>
-          {passed ? "Quiz Passed!" : "Quiz Failed"}
+      <div style={containerStyle}>
+        <div style={titleStyle}>Verify Your Age</div>
+        <div style={subStyle}>
+          The creator of this room requires members to belong to the <strong>{room.ageGroup}</strong> age group. Please verify yours:
         </div>
-        <div style={{ fontSize: 26, fontWeight: 800, color: passed ? "#22c55e" : "#ef4444", marginBottom: 14 }}>
-          {marks} / 5 marks
-        </div>
-        <div style={{ background: dark ? "rgba(255,255,255,0.06)" : T.surfaceAlt, borderRadius: 10, padding: "10px 14px", marginBottom: 14, textAlign: "left" }}>
-          {questions.map(function(qq, i) {
-            return (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: i < questions.length - 1 ? ("1px solid " + borderCol) : "none" }}>
-                <span style={{ fontSize: 14, flexShrink: 0 }}><span style={{display:"inline-flex",alignItems:"center"}}>{answered[i] ? <KDCheck size={14}/> : <KDSkull size={14}/>}</span></span>
-                <span style={{ flex: 1, fontSize: 12, color: mutedCol, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  Q{i + 1}: {qq.q.slice(0, 50)}{qq.q.length > 50 ? "…" : ""}
-                </span>
-                <span style={{ fontSize: 11, color: answered[i] ? "#22c55e" : "#ef4444", fontWeight: 700, flexShrink: 0 }}>{answered[i] ? "+2.5" : "+0"}</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {AGE_GROUPS.filter(ag => ag.id !== "all").map(ag => (
+            <button key={ag.id} onClick={() => handleAgeSelect(ag.id)} style={buttonStyle}>
+              <span style={{ fontSize: 15 }}>🎂</span>
+              <div style={{ flex: 1 }}>
+                <span style={{ fontWeight: 600 }}>{ag.label}</span> — {ag.desc}
               </div>
-            );
-          })}
+            </button>
+          ))}
         </div>
-        {passed ? (
-          <div style={{ background: "#052e16", border: "1px solid #16a34a", borderRadius: 9, padding: "10px 14px", color: "#22c55e", fontSize: 13 }}>
-            <KDCheck size={14}/> Entering <strong>{roomName}</strong>…
-          </div>
-        ) : (
-          <div>
-            <div style={{ background: "#1a0000", border: "1px solid #dc2626", borderRadius: 9, padding: "10px 14px", color: "#ef4444", fontSize: 13, marginBottom: 12 }}>
-              You need ≥ 2 marks to join. You scored {marks}/5.
-            </div>
-            {retrying ? (
-              <div style={{ fontSize: 13, color: mutedCol }}>Retrying in <strong style={{ color: "#f59e0b" }}>{countdown}s</strong>…</div>
-            ) : (
-              <div style={{ display: "flex", gap: 8 }}>
-                <Btn variant="primary" style={{ flex: 1 }} onClick={function() { setRetrying(true); setCountdown(8); }}>Retry Quiz</Btn>
-                <Btn variant="ghost" style={{ flex: 1 }} onClick={onClose}>Cancel</Btn>
-              </div>
-            )}
+        {errorMsg && (
+          <div style={{ marginTop: 14, background: "#1a0000", border: "1px solid #dc2626", borderRadius: 9, padding: "10px 14px", color: "#ef4444", fontSize: 13 }}>
+            ⚠️ {errorMsg}
           </div>
         )}
       </div>
     );
   }
 
+  if (currentStep === "role") {
+    const openSlots = room?.roleSlots?.slice(1) || [];
+    return (
+      <div style={containerStyle}>
+        <div style={titleStyle}>Choose Your Role</div>
+        <div style={subStyle}>
+          This is an Elite Room. Select an open role to take on for this sprint:
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {openSlots.map((slot, idx) => {
+            const roleObj = ELITE_ROLES.find(r => r.id === slot.roleId) || { label: slot.roleId, icon: "👤", desc: "Member role", color: "#6b7280" };
+            return (
+              <button key={slot.id || idx} onClick={() => handleRoleSelect(slot.roleId)} style={{ ...buttonStyle, borderColor: roleObj.color + "55", background: selectedRole === slot.roleId ? roleObj.color + "15" : T.surfaceAlt }}>
+                <span style={{ fontSize: 18 }}>{roleObj.icon}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700, color: roleObj.color }}>{roleObj.label}</div>
+                  <div style={{ fontSize: 11, color: T.textFaint, marginTop: 1 }}>{roleObj.desc}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div>
-      <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
-        {questions.map(function(_, i) {
-          return (
-            <div key={i} style={{ flex: 1, height: 4, borderRadius: 4, background: i < current ? "#22c55e" : i === current ? "#f59e0b" : borderCol, transition: "background 0.3s" }} />
-          );
-        })}
+    <div style={{ ...containerStyle, textAlign: "center", padding: "16px 0" }}>
+      <div style={{ fontSize: 52, marginBottom: 12 }}><KDMascot state="celebrating" size={52}/></div>
+      <div style={titleStyle}>You're Ready to Enter!</div>
+      <div style={subStyle}>
+        Onboarding complete. You meet all requirements for <strong>{room.name}</strong>.
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: mutedCol, textTransform: "uppercase", letterSpacing: 0.5 }}>
-          Question {current + 1} of {questions.length}
-        </span>
-        <span style={{ fontSize: 11, background: "#f5c84212", border: "1px solid #f5c84240", borderRadius: 100, padding: "2px 10px", fontWeight: 700, color: "#f59e0b" }}>2.5 marks</span>
-      </div>
-      <div style={{ fontWeight: 600, fontSize: 15, color: textCol, lineHeight: 1.55, marginBottom: 18 }}>{q.q}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 9, marginBottom: 18 }}>
-        {q.o.map(function(opt, idx) {
-          var optBg = bg; var optBorder = borderCol; var optColor = textCol; var optFw = 400;
-          if (selected !== null) {
-            if (idx === q.c) { optBg = "#052e16"; optBorder = "#16a34a"; optColor = "#22c55e"; optFw = 600; }
-            else if (idx === selected) { optBg = "#1a0000"; optBorder = T.errorText; optColor = "#ef4444"; optFw = 600; }
-          }
-          return (
-            <button key={idx} onClick={function() { handleOption(idx); }} disabled={selected !== null}
-              style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 9, border: "1.5px solid " + optBorder, background: optBg, color: optColor, fontFamily: "inherit", cursor: selected !== null ? "default" : "pointer", textAlign: "left", fontSize: 13, fontWeight: optFw, transition: "all 0.15s" }}>
-              <span style={{ width: 20, height: 20, borderRadius: "50%", border: "1.5px solid " + optBorder, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, flexShrink: 0, color: optColor }}>
-                {selected !== null && idx === q.c ? "✓" : selected !== null && idx === selected ? "" : String.fromCharCode(65 + idx)}
-              </span>
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ flex: 1, fontSize: 12, color: mutedCol }}>
-          {selected === null ? "Select an answer to continue" : current < questions.length - 1 ? "Next question →" : "See your result"}
-        </span>
-        <Btn variant="primary" onClick={handleNext} disabled={selected === null}>
-          {current < questions.length - 1 ? "Next →" : "Result →"}
-        </Btn>
-      </div>
-      <div style={{ marginTop: 12, padding: "6px 10px", background: dark ? "rgba(255,255,255,0.04)" : T.surfaceAlt, border: "1px solid " + borderCol, borderRadius: 7, fontSize: 11, color: mutedCol, display: "flex", gap: 5 }}>
-        <span></span><span>2 questions · 2.5 marks each · Score ≥ 2 marks to enter</span>
+      <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <Btn variant="primary" style={{ flex: 1 }} onClick={handleFinish}>Enter Room</Btn>
+        <Btn variant="ghost" style={{ flex: 1 }} onClick={onClose}>Cancel</Btn>
       </div>
     </div>
   );
 }
 
-// ── OnboardingModal — MCQ entry quiz for room join ────────────────────────────
 function OnboardingModal({ room, open, onClose, onComplete }) {
-  var T = useTheme().T;
-  function handlePass(marks) {
-    onComplete(marks, "accepted", room);
-  }
   if (!open) return null;
   return (
-    <Modal open={open} onClose={onClose} width={500} title={"Room Entry Quiz · " + (room ? room.name : "")}>
-      <QuizWidget roomName={room ? room.name : ""} onPass={handlePass} onClose={onClose} dark={false} />
+    <Modal open={open} onClose={onClose} width={500} title={room ? room.name : "Elite Onboarding"}>
+      <EliteOnboardingFlow room={room} onClose={onClose} onComplete={onComplete} />
     </Modal>
   );
 }
@@ -14542,6 +14496,12 @@ setProfile(prev => ({ ...prev, completedRooms: (prev.completedRooms ?? 0) + 1 })
     setAutoMatchOpen(false);
     if (newRooms) setRooms(newRooms);
     if (room?.id) {
+      if (room.elite) {
+        setOnboardRoom(room);
+        if (isNew) showToast(`New elite room created! Complete onboarding to enter.`, "success");
+        else showToast(`Matched to elite room "${room?.name}"! Complete onboarding to enter.`, "default");
+        return;
+      }
       const joinDate = new Date().toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" });
       if (uid) {
         const joinResult = await fbJoinRoom(uid, room.id, me.init).catch(() => ({ ok: false, error: "Network error" }));
@@ -14600,7 +14560,11 @@ setProfile(prev => ({ ...prev, completedRooms: (prev.completedRooms ?? 0) + 1 })
         showToast(`All ${niche} rooms full — created a new one for you!`, "success");
       }
     }
-    handleDirectJoin(target);
+    if (target.elite) {
+      setOnboardRoom(target);
+    } else {
+      handleDirectJoin(target);
+    }
   }
 
   async function handleDirectJoin(r) {
@@ -14631,7 +14595,7 @@ setProfile(prev => ({ ...prev, completedRooms: (prev.completedRooms ?? 0) + 1 })
     if (uid) fbUpdateUser(uid, { joinedRooms: (userState.joinedRooms || 0) + 1 }).catch(() => {});
   }
 
-  async function handleOnboardComplete(score, rec, targetRoom) {
+  async function handleOnboardComplete(score, rec, targetRoom, onboardData) {
     setOnboardRoom(null);
     manualSet(prev => ({ ...prev, joinTimestamp: new Date().toISOString(), onboardingComplete: false }));
     const safeScore = typeof score === "number" && !isNaN(score) ? score : 0;
@@ -14649,7 +14613,12 @@ setProfile(prev => ({ ...prev, completedRooms: (prev.completedRooms ?? 0) + 1 })
       }
       setJoinedRoomId(r?.id || null);
       setProfile(prev => ({ ...prev, roomJoinedAt: joinDate }));
-      setRooms(prev => prev.map(x => x.id === r?.id ? { ...x, members: x.members + 1, membersList: [...(x.membersList || []), me.init] } : x));
+      setRooms(prev => prev.map(x => x.id === r?.id ? { 
+        ...x, 
+        members: x.members + 1, 
+        membersList: [...(x.membersList || []), me.init],
+        memberRoles: { ...(x.memberRoles || {}), [uid || me.userId]: onboardData?.roleId || "member" }
+      } : x));
       showToast(`Welcome to ${r?.name}! `, "success");
       playWave("join");
       awardActivityXP(5, "room_join");
