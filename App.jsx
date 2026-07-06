@@ -676,6 +676,8 @@ async function fbAddNotification(userId, type, data = {}) {
   if (!userId) return null;
   const id = "notif_" + Date.now() + "_" + Math.random().toString(36).slice(2,7);
   const notif = { id, userId, recipientId: userId, type, read: false, createdAt: new Date().toISOString(), ...data };
+  
+  // Save to local storage mock store
   const all = _getNotifsStore();
   all[id] = notif;
   // Keep max 200 per user
@@ -685,6 +687,14 @@ async function fbAddNotification(userId, type, data = {}) {
     toDelete.forEach(n => delete all[n.id]);
   }
   _saveNotifsStore(all);
+
+  // Sync to database if API connection is active
+  try {
+    await fbCreateNotification(userId, type, data);
+  } catch (e) {
+    console.warn("Could not sync notification to database:", e.message);
+  }
+
   // Dispatch event so live NotificationsView can react
   try { window.dispatchEvent(new CustomEvent("kd_notif", { detail: notif })); } catch {}
   return id;
@@ -1437,7 +1447,6 @@ function KDMascot({ state = "happy", size = 48, animate = true, style: sx = {} }
   );
 }
 
-// ── KD Flame — animated streak fire ──────────────────────────────────────────
 function KDFlame({ size = 24, animate = true, color1 = "#FF6B35", color2 = "#FFB830", color3 = "#FF3CAC" }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" style={{ flexShrink:0, animation: animate ? "kd-flame-flicker 1.2s ease-in-out infinite" : "none", display:"inline-block" }}>
@@ -1452,8 +1461,15 @@ function KDFlame({ size = 24, animate = true, color1 = "#FF6B35", color2 = "#FFB
       <path d="M16 2 C16 2 22 8 22 14 C22 14 24 11 23 8 C26 11 28 16 26 21 C24.5 25 20.5 30 16 30 C11.5 30 7.5 25 6 21 C4 16 6 11 9 8 C8 11 10 14 10 14 C10 8 16 2 16 2Z" fill="url(#kdf-grad)" />
       {/* Inner bright core */}
       <path d="M16 12 C16 12 19 16 19 19.5 C19 21.8 17.7 24 16 24 C14.3 24 13 21.8 13 19.5 C13 16 16 12 16 12Z" fill={color2} opacity="0.9" />
+      {/* Cute Duolingo-style eyes */}
+      <circle cx="13.5" cy="18.5" r="2.2" fill="#111" />
+      <circle cx="13" cy="17.8" r="0.8" fill="white" />
+      <circle cx="18.5" cy="18.5" r="2.2" fill="#111" />
+      <circle cx="18" cy="17.8" r="0.8" fill="white" />
+      {/* Cute smile */}
+      <path d="M 14.5 21.5 Q 16 23 17.5 21.5" stroke="#111" strokeWidth="1.2" strokeLinecap="round" fill="none" />
       {/* Shine dot */}
-      <circle cx="14" cy="17" r="1.5" fill="white" opacity="0.7" />
+      <circle cx="14" cy="15" r="1.2" fill="white" opacity="0.7" />
     </svg>
   );
 }
@@ -3471,7 +3487,7 @@ function SafetyView({ onBack }) {
           <div style={h2}>8. Changes</div>
           <p style={prose}>We may update these Terms at any time. Continued use of Kickday after changes constitutes acceptance of the new Terms.</p>
           <div style={h2}>9. Contact</div>
-          <p style={prose}>For legal matters or safety escalations, contact: <strong>safety@kickday.app</strong></p>
+          <p style={prose}>For legal matters or safety escalations, contact: <strong>safety@kickday.com</strong></p>
         </div>
       )}
 
@@ -3490,13 +3506,13 @@ function SafetyView({ onBack }) {
           <div style={h2}>Data retention</div>
           <p style={prose}>You may delete your account at any time. Upon deletion, your personal data is removed within 30 days. Moderation records (reports, bans, audit logs) may be retained longer for safety purposes.</p>
           <div style={h2}>Children under 13</div>
-          <p style={prose}>Kickday is not intended for users under 13. If we become aware that a child under 13 has created an account, we will delete it promptly. If you believe a child under 13 is using Kickday, contact <strong>safety@kickday.app</strong>.</p>
+          <p style={prose}>Kickday is not intended for users under 13. If we become aware that a child under 13 has created an account, we will delete it promptly. If you believe a child under 13 is using Kickday, contact <strong>safety@kickday.com</strong>.</p>
           <div style={h2}>Data security</div>
           <p style={prose}>We use industry-standard security practices. However, no system is 100% secure. Do not share sensitive personal information on any online platform.</p>
           <div style={h2}>Your rights</div>
-          <p style={prose}>You have the right to: access your data, correct inaccurate data, delete your account and data, and withdraw consent at any time. Contact <strong>privacy@kickday.app</strong> for requests.</p>
+          <p style={prose}>You have the right to: access your data, correct inaccurate data, delete your account and data, and withdraw consent at any time. Contact <strong>privacy@kickday.com</strong> for requests.</p>
           <div style={h2}>Contact</div>
-          <p style={prose}>Privacy questions: <strong>privacy@kickday.app</strong><br/>Safety reports: <strong>safety@kickday.app</strong></p>
+          <p style={prose}>Privacy questions: <strong>privacy@kickday.com</strong><br/>Safety reports: <strong>safety@kickday.com</strong></p>
         </div>
       )}
     </div>
@@ -4470,7 +4486,7 @@ function EnterWithCodeModal({ open, onClose, onJoin, rooms, me }) {
     if (!trimmed) return;
     setStatus("checking");
     // Extract room ID or invite code from the string
-    // Supports: full URL https://kickday.app/invite?room=XXXX, or raw room ID, or room name
+    // Supports: full URL https://kickday.com/invite?room=XXXX, or raw room ID, or room name
     let roomId = trimmed;
     try {
       const url = new URL(trimmed);
@@ -4507,7 +4523,7 @@ function EnterWithCodeModal({ open, onClose, onJoin, rooms, me }) {
         value={code}
         onChange={e => { setCode(e.target.value); setStatus(null); setFoundRoom(null); }}
         onKeyDown={e => e.key === "Enter" && handleValidate()}
-        placeholder="https://kickday.app/invite?room=... or room ID"
+        placeholder="https://kickday.com/invite?room=... or room ID"
         style={{ width: "100%", padding: "10px 12px", border: `1.5px solid ${status === "invalid" ? SHARED.red : status === "found" ? SHARED.green : T.border}`, borderRadius: 9, background: T.surfaceAlt, color: T.text, fontSize: 13, fontFamily: "inherit", marginBottom: 12, boxSizing: "border-box" }}
         autoFocus
       />
@@ -4623,7 +4639,7 @@ function InviteView({ me, profile, onInviteCopied }) {
   const { T } = useTheme();
   const [copied, setCopied] = useState(false);
   const inviteCode = me?.inviteCode || profile?.inviteCode || ("KD-" + Math.random().toString(36).slice(2,8).toUpperCase());
-  const inviteLink = `https://kickday.app/invite?code=${inviteCode}`;
+  const inviteLink = `https://kickday.com/invite?code=${inviteCode}`;
 
   function copyLink() {
     navigator.clipboard.writeText(inviteLink).catch(() => {
@@ -11834,8 +11850,8 @@ function ShareStreakModal({ open, onClose, me, joinedRoom, cardType }) {
   const isFailure = type === "kicked";
   const { headline } = generateShareText({ type, streak: me?.streak, displayName: me?.name, userId: me?.userId, daysSurvived: me?.streak, roomName: joinedRoom?.name });
   const shareText = isFailure
-    ? `${headline} on Kickday. It ended me. But I'm coming back. → kickday.app`
-    : `${headline} on Kickday. Showing up every day. No excuses. → kickday.app`;
+    ? `${headline} on Kickday. It ended me. But I'm coming back. → kickday.com`
+    : `${headline} on Kickday. Showing up every day. No excuses. → kickday.com`;
 
   function copy() {
     navigator.clipboard.writeText(shareText).catch(() => {});
@@ -11992,7 +12008,7 @@ function VictoryReelModal({ open, onClose, proofHistory, me, room }) {
     ctx.fillText(`@${me?.userId || "user"}`, 60, 1820);
     ctx.fillStyle = "#6b7280";
     ctx.font = "24px 'Arial', sans-serif";
-    ctx.fillText("kickday.app", 60, 1870);
+    ctx.fillText("kickday.com", 60, 1870);
 
     setFlexCard(canvas.toDataURL("image/png"));
     setGenerating(false);
@@ -12040,7 +12056,7 @@ function VictoryReelModal({ open, onClose, proofHistory, me, room }) {
             <a href={flexCard} download={`kickday_sprint_${me?.userId}.png`} style={{ flex:1 }}>
               <Btn variant="primary" style={{ width:"100%" }}>⬇️ Download</Btn>
             </a>
-            <Btn variant="ghost" style={{ flex:1 }} onClick={() => { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I survived my ${sprintProofs.length}-day sprint on Kickday! Outlasted ${outlasted} others. #Kickday kickday.app`)}`, "_blank"); }}>𝕏 Share</Btn>
+            <Btn variant="ghost" style={{ flex:1 }} onClick={() => { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I survived my ${sprintProofs.length}-day sprint on Kickday! Outlasted ${outlasted} others. #Kickday kickday.com`)}`, "_blank"); }}>𝕏 Share</Btn>
           </div>
         </div>
       )}
@@ -12413,7 +12429,7 @@ function ShareCard({ type, streak, displayName, userId, daysSurvived, roomName, 
           <Avatar name={displayName} photo={userPhoto} size={36} color={SHARED.yellow} username={userId} />
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:"#ffffff" }}>{displayName}</div>
-            <div style={{ fontSize:11, color:"#6b7280" }}>@{userId} · kickday.app</div>
+            <div style={{ fontSize:11, color:"#6b7280" }}>@{userId} · kickday.com</div>
           </div>
           <div style={{ marginLeft:"auto", fontSize:11, fontWeight:700, color:accent, background:`${accent}15`, border:`1px solid ${accent}40`, borderRadius:100, padding:"3px 10px" }}>
             KICKDAY
@@ -14491,10 +14507,6 @@ function KickdayApp({ firebaseUid, onLogout, invitedBy }) {
           ? `${newStreak}-day streak! +${xpGain} XP`
           : `+${xpGain} XP earned · ${newStreak}-day streak`;
       fbAddNotification(uid, notifType, { message: notifMsg, xp: xpGain, streak: newStreak, level: newLevel }).catch(() => {});
-      setNotifications(prev => {
-        const notif = { id: "notif_local_" + Date.now(), type: notifType, message: notifMsg, xp: xpGain, streak: newStreak, level: newLevel, read: false, timestamp: new Date().toISOString() };
-        return [notif, ...prev].slice(0, 60);
-      });
     }
     // ── 7a. Victory reel trigger on sprint completion (8 proofs) ────────────────
     if (proofHistory.length + 1 === 8 && joinedRoom?.days === 8) {

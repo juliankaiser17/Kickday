@@ -452,7 +452,14 @@ function _saveUsersStore(u) {
 
 // ── KDSound ──────────────────────────────────────────────────────────────
 const KDSound = {
-  _muted: false,
+  _muted: (() => {
+    try {
+      if (typeof window !== "undefined") {
+        return localStorage.getItem("kd_sound_muted") === "1";
+      }
+    } catch {}
+    return false;
+  })(),
   _ctx: null,
   _initd: false,
   _gestured: false,
