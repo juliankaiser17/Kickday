@@ -51,7 +51,6 @@ router.post("/xp", requireAuth, (req, res) => {
     const xp = user.xp;
     let level = 1;
     while (100 * Math.pow(level, 1.4) <= xp) level++;
-    level = Math.max(1, level - 1);
 
     let league = "bronze";
     if (xp >= 20000) league = "legend";

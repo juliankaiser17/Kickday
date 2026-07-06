@@ -12514,10 +12514,9 @@ function fireLevelUp(level) {
     if (hasAnimationPlayed(key)) return;
     markAnimationPlayed(key);
     playDuoCelebration("levelup");
-    window.dispatchEvent(new CustomEvent("kd_level_up", { detail: { level } }));
     const xp = Math.round(100 * Math.pow(level, 1.4));
     firePremiumAchievement({ cards: [
-      { gradient:["#16a34a","#15803d"], iconType:"level", level, typeLabel:"Level Up!", title:`Level ${level}`, subtitle:"You're climbing the ranks", xp },
+      { gradient:["#16a34a","#15803d"], iconType:"level", level, typeLabel:"Level Up!", title:`Level ${level}`, subtitle:"You're climbing the ranks", xp, animationType:"verify-pulse" },
       { gradient:["#F5C800","#f59e0b"], iconType:"trophy", typeLabel:"Milestone", title:"Keep the streak alive!", subtitle:"Consistency is key" },
     ], key: "prem_level_"+level });
     const m = { type: "level_up", level, timestamp: Date.now() };
@@ -13222,6 +13221,7 @@ function PremiumAchievementReveal() {
     if (card.iconType === "podium") return <span style={{ fontSize:44, display:"inline-block", animation:"kd-premium-podium-rise 0.7s cubic-bezier(0.34,1.56,0.64,1) both" }}>🏆</span>;
     if (card.iconType === "follow") return <span style={{ fontSize:40, display:"inline-block", animation:"kd-premium-flip-in 0.65s cubic-bezier(0.34,1.56,0.64,1) both" }}>➕</span>;
     if (card.iconType === "follower") return <span style={{ fontSize:42, display:"inline-block", animation:"kd-premium-fly-in 0.6s cubic-bezier(0.34,1.56,0.64,1) both" }}>👥</span>;
+    if (card.iconType === "level") return <span style={{ fontSize: iconFontSize, fontWeight: 900, color: "#fff", display: "inline-block", animation: "kd-premium-verify-ring 0.8s ease both" }}>{card.level}</span>;
     return commonIcon;
   }
   function getCardAnimation(card) {
@@ -13233,6 +13233,7 @@ function PremiumAchievementReveal() {
     if (a === "follower-enter") return "kd-premium-fly-in 0.6s cubic-bezier(0.34,1.56,0.64,1) both";
     if (a === "verify-pulse") return "kd-premium-verify-ring 0.8s ease both";
     if (a === "room-build") return "kd-premium-spotlight 0.7s ease both";
+    if (card.iconType === "level") return "kd-premium-verify-ring 0.8s ease both";
     return "kd-premium-card-in 0.55s cubic-bezier(0.34,1.56,0.64,1) forwards";
   }
 

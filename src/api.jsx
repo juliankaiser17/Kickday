@@ -662,7 +662,7 @@ function todayStr(tz) {
   try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); }
 }
 
-function calcLevel(xp) { if (!xp || xp < 0) return 1; let l = 1; while (100 * l ** 1.4 <= xp) l++; return Math.max(1, l - 1); }
+function calcLevel(xp) { if (!xp || xp < 0) return 1; let l = 1; while (100 * l ** 1.4 <= xp) l++; return l; }
 function calcLeague(xp) { if (xp >= 10000) return "diamond"; if (xp >= 5000) return "platinum"; if (xp >= 2000) return "gold"; if (xp >= 500) return "silver"; return "bronze"; }
 function runDailyStreakCheck(state) {
   if (!state || !state.lastSubmitDate) return state;
@@ -735,11 +735,10 @@ function xpProgressPct(xp) {
   if (!xp || xp < 0) return 0;
   let l = 1;
   while (100 * l ** 1.4 <= xp) l++;
-  l = Math.max(1, l - 1);
-  const current = 100 * l ** 1.4;
-  const next = 100 * (l + 1) ** 1.4;
+  const current = l === 1 ? 0 : 100 * (l - 1) ** 1.4;
+  const next = 100 * l ** 1.4;
   if (next <= current) return 0;
-  return Math.min(100, Math.max(0, ((xp - current) / (next - current)) * 100));
+  return Math.round(Math.min(100, Math.max(0, ((xp - current) / (next - current)) * 100)));
 }
 
 function fbSubscribeUser(uid, callback) {
